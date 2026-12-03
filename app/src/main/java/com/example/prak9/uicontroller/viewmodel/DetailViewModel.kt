@@ -1,8 +1,5 @@
-@file:OptIn(InternalSerializationApi::class)
+package com.example.prak9.uicontroller.viewmodel
 
-package com.example.prakt9.viewmodel
-
-import android.annotation.SuppressLint
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -13,13 +10,11 @@ import com.example.prak9.modeldata.DataSiswa
 import com.example.prak9.repositori.RepositoryDataSiswa
 import com.example.prak9.uicontroller.route.DestinasiDetail
 import kotlinx.coroutines.launch
-import kotlinx.serialization.InternalSerializationApi
 import retrofit2.HttpException
-import retrofit2.Response
 import java.io.IOException
 
 sealed interface StatusUIDetail {
-    data class Success(val satuSiswa: DataSiswa) : StatusUIDetail
+    data class Success(val satusiswa: DataSiswa) : StatusUIDetail
     object Error : StatusUIDetail
     object Loading : StatusUIDetail
 }
@@ -28,7 +23,9 @@ class DetailViewModel(
     savedStateHandle: SavedStateHandle,
     private val repositoryDataSiswa: RepositoryDataSiswa
 ) : ViewModel() {
+
     private val idSiswa: Int = checkNotNull(savedStateHandle[DestinasiDetail.itemIdArg])
+
     var statusUIDetail: StatusUIDetail by mutableStateOf(StatusUIDetail.Loading)
         private set
 
@@ -40,7 +37,7 @@ class DetailViewModel(
         viewModelScope.launch {
             statusUIDetail = StatusUIDetail.Loading
             statusUIDetail = try {
-                StatusUIDetail.Success(satusiswa = repositoryDataSiswa.getSatuSiswa(idSiswa))
+                StatusUIDetail.Success(repositoryDataSiswa.getSatuSiswa(idSiswa))
             } catch (e: IOException) {
                 StatusUIDetail.Error
             } catch (e: HttpException) {
@@ -49,13 +46,13 @@ class DetailViewModel(
         }
     }
 
-    @SuppressLint("SuspiciousIndentation")
     suspend fun hapusSatuSiswa() {
-        val resp: Response<Void> = repositoryDataSiswa.hapusSatuSiswa(idSiswa)
-        if (resp.isSuccessful) {
-            println("Sukses Hapus Data : ${resp.message()}")
-        } else {
-            println("Gagal Hapus Data : ${resp.errorBody()}")
+        try {
+            repositoryDataSiswa.hapusSatuSiswa(idSiswa)
+        } catch (e: IOException) {
+            statusUIDetail = StatusUIDetail.Error
+        } catch (e: HttpException) {
+            statusUIDetail = StatusUIDetail.Error
         }
     }
 }
